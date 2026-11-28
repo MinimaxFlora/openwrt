@@ -1,0 +1,55 @@
+From 9364a9a29d129c3a6b6838a210a4540bdd577f82 Mon Sep 17 00:00:00 2001
+From: Daniel Golle <daniel@makrotopia.org>
+Date: Thu, 26 Nov 2026 03:05:21 +0000
+Subject: [PATCH] arm64: dts: allwinner: orangepi-4-pro: Add ES8388 codec
+
+The Audio Codec sheet of the V1.3.2 schematic shows an ES8388 (U85) on
+I2C7 (PJ22, PJ23) with its CE pin pulled low, which selects address
+0x10. DVDD and PVDD hang on VCC-1V8-AUDIO from BLDO4, AVDD and HPVDD
+on the 3.3 V rail of SWOUT2. The codec has no oscillator; its MCLK pin
+is wired to PK1, the master clock output of I2S4, so the I2S4 module
+clock is named as its clock. Name BLDO4 after its rail and add the
+codec node.
+
+Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+---
+ .../allwinner/sun60i-a733-orangepi-4-pro.dts  | 21 +++++++++++++++++--
+ 1 file changed, 19 insertions(+), 2 deletions(-)
+
+--- a/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-4-pro.dts
++++ b/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-4-pro.dts
+@@ -127,6 +127,23 @@
+ 	status = "okay";
+ };
+ 
++&i2c7 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&i2c7_pj_pins>;
++	status = "okay";
++
++	es8388: audio-codec@10 {
++		compatible = "everest,es8388", "everest,es8328";
++		reg = <0x10>;
++		clocks = <&ccu CLK_I2SPCM4>;
++		AVDD-supply = <&reg_swout2>;
++		DVDD-supply = <&reg_bldo4>;
++		HPVDD-supply = <&reg_swout2>;
++		PVDD-supply = <&reg_bldo4>;
++		#sound-dai-cells = <0>;
++	};
++};
++
+ &mdio0 {
+ 	ext_rgmii_phy: ethernet-phy@1 {
+ 		compatible = "ethernet-phy-ieee802.3-c22";
+@@ -241,8 +258,8 @@
+ 				regulator-max-microvolt = <1200000>;
+ 			};
+ 
+-			bldo4 {
+-				regulator-name = "vdd08-hdmi";
++			reg_bldo4: bldo4 {
++				regulator-name = "vcc-1v8-audio";
+ 				regulator-min-microvolt = <1800000>;
+ 				regulator-max-microvolt = <1800000>;
+ 			};
