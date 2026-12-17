@@ -646,6 +646,7 @@ static void ltq_pcie_remove(struct pci_dev *pdev)
 		!= 0) {
 		pr_err("%s still being used, can't remove\n",
 			__func__);
+		return;
 	}
 
 	/* Release the slot so that a re-probe does not run off the array */
