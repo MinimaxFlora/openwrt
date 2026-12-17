@@ -52,7 +52,6 @@
 
 #define SHAPING_CFG                         ((volatile shaping_cfg_t *)SOC_ACCESS_VRX218_SB(__SHAPING_CFG, g_us_vrx218_dev->membase))
 #define WFQ_CFG                             ((volatile wfq_cfg_t *)SOC_ACCESS_VRX218_SB(__WFQ_CFG, g_us_vrx218_dev->membase))
-#define TX_QOS_WFQ_RELOAD_MAP               (WFQ_CFG->wfq_force_reload_map)
 
 #define QOS_CFG                             ((volatile qos_cfg_t *)SOC_ACCESS_VRX218_SB(__QOS_CFG, g_us_vrx218_dev->membase))
 
@@ -196,10 +195,12 @@ static int32_t get_qos_status( PPA_QOS_STATUS *stat)
 {
     shaping_wfq_cfg_t qos_cfg;
     struct wan_tx_mib_table  qos_queue_mib;
-    volatile qos_cfg_t tx_qos_cfg = *QOS_CFG;
-    volatile qosq_cfg_ctxt_t qos_q_desc_cfg[PPE_MAX_ETH1_QOS_QUEUE];
+    qos_cfg_t tx_qos_cfg;
+    qosq_cfg_ctxt_t qos_q_desc_cfg[PPE_MAX_ETH1_QOS_QUEUE];
 
     if( !stat ) return PPA_FAILURE;
+
+    SB_STRUCT_R(tx_qos_cfg, QOS_CFG);
 
     stat->qos_queue_portid = qos_queue_portid;
 
@@ -234,7 +235,7 @@ static int32_t get_qos_status( PPA_QOS_STATUS *stat)
 
         for ( i = 0; i < PPE_MAX_ETH1_QOS_QUEUE && i<=stat->max_buffer_size; i++ )
         {
-            qos_cfg = *WTX_EG_Q_SHAPING_CFG(i);
+            SB_STRUCT_R(qos_cfg, WTX_EG_Q_SHAPING_CFG(i));
 #ifdef CONFIG_LTQ_PPA_QOS_RATE_SHAPING
             get_qos_rate( qos_queue_portid, i, &bit_rate_kbps, NULL,0);
             stat->queue_internal[i].bit_rate_kbps = bit_rate_kbps;
@@ -258,7 +259,7 @@ static int32_t get_qos_status( PPA_QOS_STATUS *stat)
 
         //QOS Note: For ethernat wan mode only. For E5 ptm mode, it is not necessary since there is no port based rate shaping
         {
-            qos_cfg = *WTX_EG_Q_PORT_SHAPING_CFG(0);
+            SB_STRUCT_R(qos_cfg, WTX_EG_Q_PORT_SHAPING_CFG(0));
 
 #ifdef CONFIG_LTQ_PPA_QOS_RATE_SHAPING
             get_qos_rate( qos_queue_portid, i, &bit_rate_kbps, NULL,0);
@@ -279,7 +280,7 @@ static int32_t get_qos_status( PPA_QOS_STATUS *stat)
 
         if (qos_queue_portid == PPA_WAN_QOS_PTM0){
             for( i = 0; i < MAX_PTM_QOS_PORT_NUM; i ++){
-                qos_cfg = *WTX_PTM_EG_Q_PORT_SHAPING_CFG(i);
+                SB_STRUCT_R(qos_cfg, WTX_PTM_EG_Q_PORT_SHAPING_CFG(i));
 #ifdef CONFIG_LTQ_PPA_QOS_RATE_SHAPING
                 get_qos_rate( qos_queue_portid, ~i, &bit_rate_kbps, NULL,0);
                 stat->ptm_qos_port_rate_shaping[i].bit_rate_kbps = bit_rate_kbps;
@@ -298,7 +299,7 @@ static int32_t get_qos_status( PPA_QOS_STATUS *stat)
         }
         for ( i = 0; i < PPE_MAX_ETH1_QOS_QUEUE && i<=stat->max_buffer_size; i++ )
         {
-            qos_queue_mib = *ETH_WAN_TX_MIB_TABLE(i);
+            SB_STRUCT_R(qos_queue_mib, ETH_WAN_TX_MIB_TABLE(i));
             stat->mib[i].mib.total_rx_pkt= qos_queue_mib.wrx_total_pdu;
             stat->mib[i].mib.total_rx_bytes  = qos_queue_mib.wrx_total_bytes;
             stat->mib[i].mib.total_tx_pkt  = qos_queue_mib.wtx_total_pdu;
@@ -315,7 +316,7 @@ static int32_t get_qos_status( PPA_QOS_STATUS *stat)
         //QOS queue descriptor
         for(i=0;  i < PPE_MAX_ETH1_QOS_QUEUE && i<=stat->max_buffer_size; i++)
         {
-            qos_q_desc_cfg[i] = *WTX_QOS_Q_DESC_CFG(i);
+            SB_STRUCT_R(qos_q_desc_cfg[i], WTX_QOS_Q_DESC_CFG(i));
 
             stat->desc_cfg_interanl[i].threshold = qos_q_desc_cfg[i].threshold;
             stat->desc_cfg_interanl[i].length = qos_q_desc_cfg[i].des_num;
@@ -354,7 +355,7 @@ static int32_t get_qos_mib(uint32_t portid, uint32_t queueid, PPA_QOS_MIB *mib, 
     {
         struct wan_tx_mib_table qos_queue_mib;
 
-        qos_queue_mib = *ETH_WAN_TX_MIB_TABLE(queueid);
+        SB_STRUCT_R(qos_queue_mib, ETH_WAN_TX_MIB_TABLE(queueid));
 
         mib->total_rx_pkt   = qos_queue_mib.wrx_total_pdu;
         mib->total_rx_bytes = qos_queue_mib.wrx_total_bytes;
@@ -505,17 +506,17 @@ static int32_t set_qos_rate( uint32_t portid, uint32_t queueid, uint32_t rate, u
             if(qos_portid >= MAX_PTM_QOS_PORT_NUM){
                 return PPA_FAILURE;
             }
-            qos_cfg = *WTX_PTM_EG_Q_PORT_SHAPING_CFG(qos_portid);
+            SB_STRUCT_R(qos_cfg, WTX_PTM_EG_Q_PORT_SHAPING_CFG(qos_portid));
             p_qos_cfg = WTX_PTM_EG_Q_PORT_SHAPING_CFG(qos_portid);
         }else{//eth_wan_port
             qos_portid = 0;
-            qos_cfg = *WTX_EG_Q_PORT_SHAPING_CFG(qos_portid);
+            SB_STRUCT_R(qos_cfg, WTX_EG_Q_PORT_SHAPING_CFG(qos_portid));
             p_qos_cfg = WTX_EG_Q_PORT_SHAPING_CFG(qos_portid);
         }
     }
     else
     {
-        qos_cfg = *WTX_EG_Q_SHAPING_CFG(queueid);
+        SB_STRUCT_R(qos_cfg, WTX_EG_Q_SHAPING_CFG(queueid));
         p_qos_cfg = WTX_EG_Q_SHAPING_CFG(queueid);
     }
 
@@ -546,7 +547,7 @@ static int32_t set_qos_rate( uint32_t portid, uint32_t queueid, uint32_t rate, u
     qos_cfg.r = IFX_PPA_DRV_QOS_RATESHAPE_bitrate_2_R( rate, qos_cfg.t, get_basic_time_tick() );
     qos_cfg.s = burst;
 
-    *p_qos_cfg = qos_cfg;
+    SB_STRUCT_W(p_qos_cfg, qos_cfg);
 
     return PPA_SUCCESS;
 }
@@ -576,14 +577,14 @@ static int32_t get_qos_rate( uint32_t portid, uint32_t queueid, uint32_t *rate, 
     {
         if( qos_queue_portid == PPA_WAN_QOS_PTM0) {
             queueid = ~queueid;
-            qos_cfg = *WTX_PTM_EG_Q_PORT_SHAPING_CFG(queueid);
+            SB_STRUCT_R(qos_cfg, WTX_PTM_EG_Q_PORT_SHAPING_CFG(queueid));
         }else{
             //otherwise it is E5 ethernet wan mode, so regard it as port based rate shaping, not queue based rate shaping
-            qos_cfg = *WTX_EG_Q_PORT_SHAPING_CFG(0);
+            SB_STRUCT_R(qos_cfg, WTX_EG_Q_PORT_SHAPING_CFG(0));
         }
     }
     else
-        qos_cfg = *WTX_EG_Q_SHAPING_CFG(queueid); //queue based rate shaping
+        SB_STRUCT_R(qos_cfg, WTX_EG_Q_SHAPING_CFG(queueid)); //queue based rate shaping
 
     if ( qos_cfg.t != 0 )   //not set yet
     {
@@ -771,7 +772,7 @@ static int32_t set_qos_wfq( uint32_t portid, uint32_t queueid, uint32_t weight_l
     if ( queueid >= SB_FIELD_R(QOS_CFG, qosq_num) )
         return PPA_FAILURE;
 
-    qos_cfg = *WTX_EG_Q_SHAPING_CFG(queueid);
+    SB_STRUCT_R(qos_cfg, WTX_EG_Q_SHAPING_CFG(queueid));
 
     if ( weight_level == 100 )
     {
@@ -786,7 +787,7 @@ static int32_t set_qos_wfq( uint32_t portid, uint32_t queueid, uint32_t weight_l
     }
 						
 
-    *WTX_EG_Q_SHAPING_CFG(queueid) = qos_cfg;
+    SB_STRUCT_W(WTX_EG_Q_SHAPING_CFG(queueid), qos_cfg);
     SB_FIELD_W(WFQ_CFG, wfq_force_reload_map, SB_FIELD_R(WFQ_CFG, wfq_force_reload_map) | (1 << queueid));
     if( weight_level < 100 ) { // WFQ
         SB_FIELD_W(WFQ_CFG, wfq_reload_enable_map, SB_FIELD_R(WFQ_CFG, wfq_reload_enable_map) | (1 << queueid));
@@ -819,7 +820,7 @@ static int32_t get_qos_wfq( uint32_t portid, uint32_t queueid, uint32_t *weight_
     if ( !weight_level )
         return PPA_FAILURE;
 
-    qos_cfg = *WTX_EG_Q_SHAPING_CFG(queueid);
+    SB_STRUCT_R(qos_cfg, WTX_EG_Q_SHAPING_CFG(queueid));
 
     if ( qos_cfg.w == wfq_strict_pri_weight )
     {

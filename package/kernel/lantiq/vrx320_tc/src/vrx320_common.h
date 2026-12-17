@@ -369,6 +369,11 @@ extern void dword_mem_read(void *__dst_addr, const void *__src_addr, unsigned in
                         dword_mem_write((void *)((unsigned int *)(ptr) + _sb_i), \
                                         (void *)((unsigned int *)&_sb_tmp + _sb_i), 4); \
     } while (0)
+/* Copy a whole structure out of / into the shared buffer. */
+#define SB_STRUCT_R(dst, ptr) \
+        dword_mem_read((void *)&(dst), (const void *)(ptr), sizeof(dst))
+#define SB_STRUCT_W(ptr, src) \
+        dword_mem_write((void *)(ptr), (void *)&(src), sizeof(src))
 #else
 #define dword_mem_write(__dst_addr, __src_addr, no_of_bytes) do{\
         printk("####%s:%d src=%#x dst=%#x####\n", __func__, __LINE__, (__src_addr),(__dst_addr)); \
