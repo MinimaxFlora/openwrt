@@ -10,6 +10,15 @@
 		label-mac-device = &ethernet0;
 	};
 
+	poe_supply: regulator-poe {
+		compatible = "netgear,gs316ep-poe-supply";
+		regulator-name = "poe-supply";
+		regulator-always-on;
+		regulator-boot-on;
+		nvmem-cells = <&bdinfo_prjflag>, <&bdinfo_boardmodel>;
+		nvmem-cell-names = "prjflag", "boardmodel";
+	};
+
 	led_set {
 		compatible = "realtek,rtl8380-leds";
 
@@ -29,8 +38,9 @@
 	ethernet-pse {
 		compatible = "netgear,gs316ep-pse", "realtek,pse-mcu-gen1";
 		current-speed = <19200>;
+		vmain-supply = <&poe_supply>;
+		realtek,restore-guard-band-milliwatt = <7000>;
 
-		/* Keep the MCU's model-specific power budget. */
 		pse-pis {
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -80,6 +90,12 @@
 
 				nvmem-layout {
 					compatible = "u-boot,env";
+
+					bdinfo_prjflag: prjflag {
+					};
+
+					bdinfo_boardmodel: boardmodel {
+					};
 
 					macaddr_bdinfo_ethaddr: ethaddr {
 						#nvmem-cell-cells = <1>;

@@ -56,3 +56,18 @@ define KernelPackage/hasivo-mcu-sensor/description
 endef
 
 $(eval $(call KernelPackage,hasivo-mcu-sensor))
+
+define KernelPackage/regulator-gs316ep
+  SUBMENU:=PSE-PD / PoE support
+  TITLE:=NETGEAR GS316EP and GS316EPP PoE supply
+  DEPENDS:=@TARGET_realtek_rtl838x @REGULATOR_SUPPORT
+  KCONFIG:=CONFIG_REGULATOR_GS316EP
+  FILES:=$(LINUX_DIR)/drivers/regulator/gs316ep-regulator.ko
+  AUTOLOAD:=$(call AutoLoad,45,gs316ep-regulator)
+endef
+
+define KernelPackage/regulator-gs316ep/description
+ Select the factory PoE supply budget from the NETGEAR board data.
+endef
+
+$(eval $(call KernelPackage,regulator-gs316ep))

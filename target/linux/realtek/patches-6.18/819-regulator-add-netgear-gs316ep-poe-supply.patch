@@ -1,0 +1,42 @@
+From 3f622e6346403e61c2d92b72d6b72a91421be6a7 Mon Sep 17 00:00:00 2001
+From: Hiroya YAMAUCHI <hiroya@hotmail.co.jp>
+Date: Mon, 21 Dec 2026 10:31:54 +0900
+Subject: [PATCH] regulator: add NETGEAR GS316EP and GS316EPP supply support
+
+Build the fixed 54 V supply driver separately so only the shared
+GS316EP and GS316EPP profile needs the board data parser.
+
+---
+ .../drivers/regulator/Kconfig                      |   10 ++++++++++
+ .../drivers/regulator/Makefile                     |    1 +
+ 2 files changed, 11 insertions(+)
+
+--- a/drivers/regulator/Kconfig
++++ b/drivers/regulator/Kconfig
+@@ -37,6 +37,16 @@ config REGULATOR_FIXED_VOLTAGE
+ 	  useful for systems which use a combination of software
+ 	  managed regulators and simple non-configurable regulators.
+ 
++config REGULATOR_GS316EP
++	tristate "NETGEAR GS316EP and GS316EPP PoE supply"
++	depends on OF && NVMEM
++	help
++	  Read the factory board data to determine the power budget
++	  of the PoE supply on NETGEAR GS316EP and GS316EPP switches.
++
++	  To compile this driver as a module, choose M here. The module
++	  will be called gs316ep-regulator.
++
+ config REGULATOR_VIRTUAL_CONSUMER
+ 	tristate "Virtual regulator consumer support"
+ 	help
+--- a/drivers/regulator/Makefile
++++ b/drivers/regulator/Makefile
+@@ -8,6 +8,7 @@ obj-$(CONFIG_REGULATOR) += core.o dummy.
+ obj-$(CONFIG_REGULATOR_NETLINK_EVENTS) += event.o
+ obj-$(CONFIG_OF) += of_regulator.o
+ obj-$(CONFIG_REGULATOR_FIXED_VOLTAGE) += fixed.o
++obj-$(CONFIG_REGULATOR_GS316EP) += gs316ep-regulator.o
+ obj-$(CONFIG_REGULATOR_VIRTUAL_CONSUMER) += virtual.o
+ obj-$(CONFIG_REGULATOR_USERSPACE_CONSUMER) += userspace-consumer.o
+ 
