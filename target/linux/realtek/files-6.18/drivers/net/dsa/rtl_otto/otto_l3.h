@@ -89,6 +89,9 @@ struct otto_l3_nexthop {
 };
 
 struct otto_l3_route {
+	struct otto_l3_route *parent;	/* non-NULL for synthesized hosts */
+	struct list_head synth_list;	/* synthesized hosts, independent of FIB walks */
+	int synth_slot;			/* logical host slot, valid for synthesized hosts */
 	struct fib6_info *f6i;		/* FIB entry to report the offload on */
 	struct in6_addr gw_ip;		/* Gateway of the route, IPv4 v4-mapped */
 	int gw_ifindex;			/* Device the gateway is reached on */
@@ -192,6 +195,11 @@ struct otto_l3_config {
 	void (*dbgfs_init)(struct otto_l3_ctrl *ctrl);
 	/* Print the router MAC table as the hardware holds it */
 	int (*router_mac_dump)(struct otto_l3_ctrl *ctrl, struct seq_file *s);
+	/* Switch flowtable offload (fasttrack) and whether ordinary routes
+	 * forward in hardware (l3hw). A family without mode_set has neither
+	 * switch.
+	 */
+	int (*mode_set)(struct otto_l3_ctrl *ctrl, bool enabled, bool route_hw);
 };
 
 /* A VID the tag gate lets through from some ports, only tagged or all frames */
@@ -211,6 +219,9 @@ struct otto_l3_ctrl {
 	struct notifier_block inet6addr_nb;	/* addresses come and go: disable_ipv6 */
 	struct notifier_block sw_nb;	/* VLANs of bridges themselves, for the tag gate */
 	struct delayed_work resync_work;
+	struct delayed_work synth_work;
+	struct list_head synth_routes;
+	bool synth_running;
 	unsigned int resync_delay;
 	bool resync_wanted;
 	spinlock_t lookup_lock;	/* pending counts and lookup bits shared with the notifier */
@@ -261,7 +272,12 @@ struct otto_l3_ctrl {
 	bool v6_sysctl_off;
 	struct socket *netconf_sock;	/* tells of netconf changes */
 	struct work_struct fwd_work;	/* reads the forwarding sysctls again */
-	bool fasttrack;	/* only flowtable rules may forward in hardware */
+	bool l3hw;	/* ordinary route offload, independent of flowtable offload */
+	bool synthesize;	/* derive host entries from resolved on-link neighbours */
+	bool fasttrack;	/* flowtable offload and CPU next hops for unicast traps */
+	bool cpu_nh_reserved;
+	bool mode_barrier;	/* router MACs trap until a mode change completes */
+	u32 mode_router_macs[MAX_ROUTER_MACS][7];
 	/* Shared FIB/flow resources. Lock order: RTNL -> resources -> registers. */
 	struct mutex resource_lock;
 	struct mutex *lock; /* protect register access */
@@ -273,6 +289,10 @@ void otto_l3_fast_aged(struct otto_dsa_priv *priv);
 void otto_l3_port_changed(struct otto_dsa_priv *priv, int port);
 void otto_l3_bridge_changed(struct otto_dsa_priv *priv);
 void otto_l3_isolation_changed(struct otto_dsa_priv *priv);
+bool otto_l3_fasttrack(struct otto_dsa_priv *priv);
+int otto_l3_flow_dump(struct otto_dsa_priv *priv, struct seq_file *s);
+int otto_l3_runtime_register(struct otto_dsa_priv *priv);
+void otto_l3_runtime_unregister(struct otto_dsa_priv *priv);
 /* Get requires RTNL. Put needs no RTNL; remove the PIE rule before calling it. */
 int otto_l3_flow_nexthop_get(struct otto_dsa_priv *priv, struct otto_l3_nexthop *nh,
 			     u64 smac, u64 dmac, u16 vlan, int port);
