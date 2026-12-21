@@ -58,6 +58,13 @@
 #define RTL930X_PIE_BLK_PHASE_CTRL		(0xA5A4)
 #define RTL931X_PIE_BLK_PHASE_CTRL		(0x4184)
 
+#define RTL930X_PIE_CUSTOM_TEMPLATE_FIRST		5
+#define RTL930X_PIE_TMPLTE_CTRL(t, word) \
+	(0xa5a8 + ((t) - RTL930X_PIE_CUSTOM_TEMPLATE_FIRST) * 12 + (word) * 4)
+#define RTL930X_PARSER_FIELD_SELECTOR0		0xd6f4
+#define RTL930X_PARSER_FIELD_SELECTOR1		0xd6f8
+#define RTL930X_PIE_TC6_TEMPLATE			5
+
 #define N_FIXED_FIELDS 12
 #define N_FIXED_FIELDS_RTL931X 14
 
@@ -2303,10 +2310,10 @@ enum rtl930x_template_field_id {
  */
 #define RTL930X_TEMPLATE_FIELD_VLAN RTL930X_TEMPLATE_FIELD_ITAG
 
-/* Number of fixed templates predefined in the RTL9300 SoC */
-#define RTL930X_N_FIXED_TEMPLATES 5
-/* RTL9300 specific predefined templates */
-static enum rtl930x_template_field_id rtl930x_fixed_templates[RTL930X_N_FIXED_TEMPLATES][N_FIXED_FIELDS] = {
+/* Five fixed templates and one configurable IPv6 source/ports template */
+#define RTL930X_N_TEMPLATES 6
+static enum rtl930x_template_field_id
+rtl930x_fixed_templates[RTL930X_N_TEMPLATES][N_FIXED_FIELDS] = {
 	{
 	  RTL930X_TEMPLATE_FIELD_DMAC0, RTL930X_TEMPLATE_FIELD_DMAC1, RTL930X_TEMPLATE_FIELD_DMAC2,
 	  RTL930X_TEMPLATE_FIELD_SMAC0, RTL930X_TEMPLATE_FIELD_SMAC1, RTL930X_TEMPLATE_FIELD_SMAC2,
@@ -2333,7 +2340,83 @@ static enum rtl930x_template_field_id rtl930x_fixed_templates[RTL930X_N_FIXED_TE
 	  RTL930X_TEMPLATE_FIELD_SIP6, RTL930X_TEMPLATE_FIELD_SIP7, RTL930X_TEMPLATE_FIELD_VLAN,
 	  RTL930X_TEMPLATE_FIELD_RANGE_CHK, RTL930X_TEMPLATE_FIELD_SPM0, RTL930X_TEMPLATE_FIELD_SPM1
 	},
+	{
+	  RTL930X_TEMPLATE_FIELD_SIP0, RTL930X_TEMPLATE_FIELD_SIP1,
+	  RTL930X_TEMPLATE_FIELD_SIP2, RTL930X_TEMPLATE_FIELD_SIP3,
+	  RTL930X_TEMPLATE_FIELD_SIP4, RTL930X_TEMPLATE_FIELD_SIP5,
+	  RTL930X_TEMPLATE_FIELD_SIP6, RTL930X_TEMPLATE_FIELD_SIP7,
+	  RTL930X_TEMPLATE_FIELD_IP_TOS_PROTO, RTL930X_TEMPLATE_FIELD_TCP_INFO,
+	  RTL930X_TEMPLATE_FIELD_L4_SPORT, RTL930X_TEMPLATE_FIELD_L4_DPORT
+	},
 };
+
+static const u32 rtl930x_template_masks[] = { GENMASK(29, 0), GENMASK(29, 0), GENMASK(11, 0) };
+
+static void otto_pie_930x_template_image(unsigned int template, u32 words[3])
+{
+	memset(words, 0, 3 * sizeof(*words));
+	for (int i = 0; i < N_FIXED_FIELDS; i++)
+		words[i / 5] |= (u32)rtl930x_fixed_templates[template][i] << ((i % 5) * 6);
+}
+
+static int otto_pie_930x_template_check(struct otto_dsa_priv *priv, unsigned int template)
+{
+	u32 words[3];
+	int err;
+
+	otto_pie_930x_template_image(template, words);
+	for (int i = 0; i < ARRAY_SIZE(words); i++) {
+		u32 v = 0;
+
+		err = regmap_read(priv->map, RTL930X_PIE_TMPLTE_CTRL(template, i), &v);
+		if (err)
+			return err;
+		if ((v & rtl930x_template_masks[i]) != words[i])
+			return -EIO;
+	}
+	return 0;
+}
+
+static int otto_pie_930x_template_program(struct otto_dsa_priv *priv, unsigned int template)
+{
+	u32 words[3];
+	int err;
+
+	otto_pie_930x_template_image(template, words);
+	for (int i = 0; i < ARRAY_SIZE(words); i++) {
+		err = regmap_write_bits(priv->map, RTL930X_PIE_TMPLTE_CTRL(template, i),
+					rtl930x_template_masks[i], words[i]);
+		if (err)
+			return err;
+	}
+	return otto_pie_930x_template_check(priv, template);
+}
+
+/* SIP2..7 alias parser selectors 6..11. Both TC and Fasttrack require the
+ * same IPv6 source words; a check-only call protects live TC rules before a
+ * Fasttrack transition. TC initializes them even when Fasttrack is disabled.
+ */
+static int otto_pie_930x_sip_selectors(struct otto_dsa_priv *priv, bool program)
+{
+	for (int i = 6; i < 12; i++) {
+		u32 reg = RTL930X_PARSER_FIELD_SELECTOR0 + i * 4;
+		u32 value = 4 | ((15 - i) << 3);
+		u32 v = 0;
+		int err;
+
+		if (program) {
+			err = regmap_write_bits(priv->map, reg, GENMASK(9, 0), value);
+			if (err)
+				return err;
+		}
+		err = regmap_read(priv->map, reg, &v);
+		if (err)
+			return err;
+		if ((v & GENMASK(9, 0)) != value)
+			return -EIO;
+	}
+	return 0;
+}
 
 static int otto_pie_930x_lookup_enable(struct otto_dsa_priv *priv, int index)
 {
@@ -2935,6 +3018,23 @@ static int otto_pie_930x_init(struct otto_dsa_priv *priv)
 	template_selectors = 2 | (3 << 4);
 	for (int i = priv->pie->n_blocks * 3 / 4; i < priv->pie->n_blocks; i++)
 		regmap_write(priv->map, RTL930X_PIE_BLK_TMPLTE_CTRL(i), template_selectors);
+
+	/* Retain templates 0/1, 2/4 and 3/5 in TC blocks 0, 1 and 2.
+	 * Templates 3/5 share a block so IPv6 source/destination rules can
+	 * join adjacent rows with AND1, including transport-port matches.
+	 * Program the configurable source/ports template and its shared parser
+	 * selectors before selecting it, independently of Fasttrack lifetime.
+	 */
+	err = otto_pie_930x_template_program(priv, RTL930X_PIE_TC6_TEMPLATE);
+	if (!err)
+		err = otto_pie_930x_sip_selectors(priv, true);
+	if (err) {
+		dev_err(priv->dev, "TC IPv6 source template setup failed (%d)\n", err);
+		return 0;
+	}
+	regmap_write(priv->map, RTL930X_PIE_BLK_TMPLTE_CTRL(1), 2 | (4 << 4));
+	regmap_write(priv->map, RTL930X_PIE_BLK_TMPLTE_CTRL(2),
+		     3 | (RTL930X_PIE_TC6_TEMPLATE << 4));
 
 	return 0;
 }
