@@ -1114,6 +1114,9 @@ static int otto_dsa_sw_probe(struct platform_device *pdev)
 	err = otto_l3_probe(dev, priv);
 	if (err)
 		goto err_vlan_macs;
+	err = otto_l3_runtime_register(priv);
+	if (err)
+		dev_warn(dev, "L3 mode control unavailable (%d)\n", err);
 
 	otto_rma_setup_global(priv);
 
