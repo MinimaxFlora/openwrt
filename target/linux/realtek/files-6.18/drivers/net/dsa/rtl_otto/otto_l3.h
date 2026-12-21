@@ -195,10 +195,11 @@ struct otto_l3_config {
 	void (*dbgfs_init)(struct otto_l3_ctrl *ctrl);
 	/* Print the router MAC table as the hardware holds it */
 	int (*router_mac_dump)(struct otto_l3_ctrl *ctrl, struct seq_file *s);
-	/* Switch whether ordinary routes forward in hardware (l3hw). A family
-	 * without mode_set always forwards them there.
+	/* Switch flowtable offload (fasttrack) and whether ordinary routes
+	 * forward in hardware (l3hw). A family without mode_set has neither
+	 * switch.
 	 */
-	int (*mode_set)(struct otto_l3_ctrl *ctrl, bool route_hw);
+	int (*mode_set)(struct otto_l3_ctrl *ctrl, bool enabled, bool route_hw);
 };
 
 /* A VID the tag gate lets through from some ports, only tagged or all frames */
@@ -273,7 +274,7 @@ struct otto_l3_ctrl {
 	struct work_struct fwd_work;	/* reads the forwarding sysctls again */
 	bool l3hw;	/* ordinary route offload, independent of flowtable offload */
 	bool synthesize;	/* derive host entries from resolved on-link neighbours */
-	bool fasttrack;	/* only flowtable rules may forward in hardware */
+	bool fasttrack;	/* flowtable offload and CPU next hops for unicast traps */
 	bool cpu_nh_reserved;
 	bool mode_barrier;	/* router MACs trap until a mode change completes */
 	u32 mode_router_macs[MAX_ROUTER_MACS][7];

@@ -165,15 +165,15 @@
 #define CPU_NH_ID (MAX_ROUTES + MAX_HOST_ROUTES - 2)
 #define CPU_NH_INTF 127
 
-/* Explicit FIB traps can preempt force-PBR. CPU-only routing uses the
- * CPU-action next hop instead, so a policy rule can still route a packet.
+/* Explicit FIB traps can preempt force-PBR. CPU-only routing, and traps
+ * while fasttrack is enabled, use the CPU-action next hop instead.
  */
 static bool otto_l3_930x_route_cpu(struct otto_l3_ctrl *ctrl,
 				 const struct otto_l3_route_attr *attr)
 {
 	return (attr->type == ROUTE_TYPE_IP4UC || attr->type == ROUTE_TYPE_IP6UC) &&
 	       (attr->action == ROUTE_ACT_FORWARD || attr->action == ROUTE_ACT_TRAP2CPU) &&
-	       !ctrl->l3hw;
+	       (!ctrl->l3hw || (ctrl->fasttrack && attr->action == ROUTE_ACT_TRAP2CPU));
 }
 
 static u16 otto_l3_930x_route_nexthop(struct otto_l3_ctrl *ctrl,
@@ -195,6 +195,7 @@ static void otto_l3_930x_route_attrs(struct otto_l3_ctrl *ctrl,
 
 static bool l3hw = true;
 static bool synthesize;
+static bool fasttrack;
 static DEFINE_MUTEX(l3_param_lock);
 static struct otto_l3_ctrl *l3_param_ctrl;
 static int otto_l3_param_set(const char *val, const struct kernel_param *kp);
@@ -202,10 +203,15 @@ static const struct kernel_param_ops l3_param_ops = {
 	.set = otto_l3_param_set,
 	.get = param_get_bool,
 };
+module_param_cb(fasttrack, &l3_param_ops, &fasttrack, 0644);
 module_param_cb(l3hw, &l3_param_ops, &l3hw, 0644);
 module_param_cb(synthesize, &l3_param_ops, &synthesize, 0644);
 MODULE_PARM_DESC(l3hw, "RTL930x: enable ordinary L3 hardware routing (default on)");
 MODULE_PARM_DESC(synthesize, "RTL930x: synthesize IPv4/IPv6 host routes for resolved on-link neighbours (requires l3hw, default off)");
+MODULE_PARM_DESC(fasttrack,
+		 "RTL930x: enable nftables hardware flowtable offload (default off); "
+		 "l3hw=1 retains ordinary forwarding hardware routes that can bypass the CPU firewall; "
+		 "use l3hw=0 to ensure full firewall-gated offload");
 
 bool otto_l3_fasttrack(struct otto_dsa_priv *priv)
 {
@@ -1912,6 +1918,33 @@ static int otto_l3_930x_cpu_nh_setup(struct otto_l3_ctrl *ctrl)
 	return (next_read & GENMASK(21, 0)) == next ? 0 : -EIO;
 }
 
+static int otto_l3_930x_flow_mtu(struct otto_l3_ctrl *ctrl, bool enabled)
+{
+	struct otto_dsa_priv *priv = ctrl->priv;
+	u32 mtu = enabled ? ETH_DATA_LEN : DEFAULT_MTU;
+	u32 ip = 0, ip6 = 0;
+	int err;
+
+	/* The SDK writes MTUs in IP bytes, independently for both families. */
+	err = regmap_write_bits(priv->map, RTL930X_L3_IP_MTU_CTRL(FLOW_MTU_ID), 0xffff, mtu);
+	if (err)
+		return err;
+	err = regmap_write_bits(priv->map, RTL930X_L3_IP6_MTU_CTRL(FLOW_MTU_ID), 0xffff, mtu);
+	if (err)
+		return err;
+	err = regmap_read(priv->map, RTL930X_L3_IP_MTU_CTRL(FLOW_MTU_ID), &ip);
+	if (err)
+		return err;
+	err = regmap_read(priv->map, RTL930X_L3_IP6_MTU_CTRL(FLOW_MTU_ID), &ip6);
+	if (err)
+		return err;
+	if ((ip & 0xffff) != mtu || (ip6 & 0xffff) != mtu)
+		return -EIO;
+	priv->intf_mtus[FLOW_MTU_ID] = enabled ? mtu : 0;
+	priv->intf_mtu_count[FLOW_MTU_ID] = enabled ? 1 : 0;
+	return 0;
+}
+
 /* Configure L3 routing settings of the device:
  * - MTUs
  * - Egress interface
@@ -1925,7 +1958,7 @@ static int otto_l3_930x_setup(struct otto_l3_ctrl *ctrl)
 	u32 v = 0;
 	int err;
 
-	if (!ctrl->l3hw) {
+	if (ctrl->fasttrack || !ctrl->l3hw) {
 		err = otto_l3_930x_routes_clear();
 		if (err)
 			return err;
@@ -1970,6 +2003,11 @@ static int otto_l3_930x_setup(struct otto_l3_ctrl *ctrl)
 				DEFAULT_MTU << 16);
 	if (err)
 		return err;
+	if (ctrl->fasttrack) {
+		err = otto_l3_930x_flow_mtu(ctrl, true);
+		if (err)
+			return err;
+	}
 
 	/* Clear all source port MACs. One that cannot be cleared is only
 	 * logged: a failed setup fails the switch probe.
@@ -7242,7 +7280,7 @@ const struct otto_l3_config otto_l3_839x_cfg = {
 	.dbgfs_init = otto_l3_83xx_dbgfs_init,
 };
 
-static int otto_l3_930x_mode_set(struct otto_l3_ctrl *ctrl, bool route_hw);
+static int otto_l3_930x_mode_set(struct otto_l3_ctrl *ctrl, bool enabled, bool route_hw);
 
 const struct otto_l3_config otto_l3_930x_cfg = {
 	.use_l3_tables = true,
@@ -7450,22 +7488,33 @@ static void otto_l3_930x_mode_report(struct otto_l3_ctrl *ctrl)
 	}
 }
 
-/* Called under RTNL, never under resource_lock */
-static int otto_l3_930x_mode_set(struct otto_l3_ctrl *ctrl, bool route_hw)
+/* Called under RTNL, never under resource_lock: the flow controller takes
+ * that lock while withdrawing next hops. It opens only after the FIB commit.
+ */
+static int otto_l3_930x_mode_set(struct otto_l3_ctrl *ctrl, bool enabled, bool route_hw)
 {
+	bool previous = ctrl->fasttrack;
 	bool retry;
 	int err;
 
 	ASSERT_RTNL();
-	if (!ctrl->mode_barrier && ctrl->l3hw == route_hw)
-		return 0;
+	if (!ctrl->mode_barrier && previous == enabled && ctrl->l3hw == route_hw)
+		return otto_flow_set_enabled(ctrl->priv, enabled);
 
+	/* A routing-mode change also withdraws active flow rules before tables
+	 * are rebuilt. Reopen admission only after the new routing mode commits.
+	 */
+	err = otto_flow_set_enabled(ctrl->priv, false);
+	if (!err && enabled)
+		err = otto_flow_prepare(ctrl->priv);
+	if (err)
+		return err;
 	mutex_lock(&ctrl->resource_lock);
 	if (ctrl->prefix_rows_stale || !otto_l3_930x_mode_catchalls(ctrl)) {
 		err = -EAGAIN;
 		goto unlock;
 	}
-	if (!route_hw && !ctrl->cpu_nh_reserved &&
+	if ((enabled || !route_hw) && !ctrl->cpu_nh_reserved &&
 	    test_bit(CPU_NH_ID - MAX_ROUTES, ctrl->host_route_use_bm)) {
 		err = -EBUSY;
 		goto unlock;
@@ -7485,16 +7534,20 @@ static int otto_l3_930x_mode_set(struct otto_l3_ctrl *ctrl, bool route_hw)
 	err = otto_l3_synth_purge(ctrl, NULL);
 	if (err)
 		goto blocked;
+	WRITE_ONCE(ctrl->fasttrack, enabled);
 	WRITE_ONCE(ctrl->l3hw, route_hw);
-	if (!route_hw) {
+	if (enabled || !route_hw) {
 		err = otto_l3_930x_cpu_nh_setup(ctrl);
 		if (err)
 			goto blocked;
 	}
+	err = otto_l3_930x_flow_mtu(ctrl, enabled);
+	if (err)
+		goto blocked;
 	err = otto_l3_930x_mode_rebuild(ctrl);
 	if (err)
 		goto blocked;
-	if (route_hw && ctrl->cpu_nh_reserved) {
+	if (!enabled && route_hw && ctrl->cpu_nh_reserved) {
 		clear_bit(CPU_NH_ID - MAX_ROUTES, ctrl->host_route_use_bm);
 		ctrl->cpu_nh_reserved = false;
 	}
@@ -7508,13 +7561,18 @@ static int otto_l3_930x_mode_set(struct otto_l3_ctrl *ctrl, bool route_hw)
 	goto unlock;
 
 blocked:
-	/* Every router MAC already traps. Keep that barrier and the CPU NH
-	 * until a later write successfully retries.
+	/* Every router MAC already traps. Keep that barrier, the CPU NH and
+	 * the flow gate closed until a later write successfully retries.
 	 */
+	WRITE_ONCE(ctrl->fasttrack, previous || enabled);
 	otto_l3_930x_mode_report(ctrl);
 	dev_err(ctrl->dev, "L3 mode transition failed (%d), routing remains on CPU\n", err);
 unlock:
 	mutex_unlock(&ctrl->resource_lock);
+	if (err && enabled)
+		otto_flow_set_enabled(ctrl->priv, false);
+	else if (!err && enabled)
+		err = otto_flow_set_enabled(ctrl->priv, true);
 	otto_l3_synth_request(ctrl);
 	return err;
 }
@@ -7555,8 +7613,11 @@ static int otto_l3_param_set(const char *val, const struct kernel_param *kp)
 			mutex_unlock(&ctrl->resource_lock);
 			otto_l3_synth_request(ctrl);
 		} else {
-			err = ctrl->cfg->mode_set(ctrl, enabled);
+			err = ctrl->cfg->mode_set(ctrl,
+						  kp->arg == &fasttrack ? enabled : ctrl->fasttrack,
+						  kp->arg == &l3hw ? enabled : ctrl->l3hw);
 		}
+		WRITE_ONCE(fasttrack, ctrl->fasttrack);
 		WRITE_ONCE(l3hw, ctrl->l3hw);
 		WRITE_ONCE(synthesize, ctrl->synthesize);
 		enabled = *(bool *)kp->arg;
@@ -7568,8 +7629,8 @@ static int otto_l3_param_set(const char *val, const struct kernel_param *kp)
 }
 
 /* The register accessors describe the one switch in this SoC. Publish it only
- * once the switch is set up, and serialize removal with a sysfs write before
- * notifiers and their queued work are stopped.
+ * after the persistent flow controller exists, and serialize removal with a
+ * sysfs write before notifiers and their queued work are stopped.
  */
 int otto_l3_runtime_register(struct otto_dsa_priv *priv)
 {
@@ -7585,7 +7646,8 @@ int otto_l3_runtime_register(struct otto_dsa_priv *priv)
 		goto unlock;
 	}
 	l3_param_ctrl = ctrl;
-	err = ctrl->cfg->mode_set(ctrl, READ_ONCE(l3hw));
+	err = ctrl->cfg->mode_set(ctrl, READ_ONCE(fasttrack), READ_ONCE(l3hw));
+	WRITE_ONCE(fasttrack, ctrl->fasttrack);
 	WRITE_ONCE(l3hw, ctrl->l3hw);
 	WRITE_ONCE(ctrl->synth_running, true);
 	otto_l3_synth_request(ctrl);
@@ -7960,6 +8022,7 @@ int otto_l3_probe(struct device *dev, struct otto_dsa_priv *priv)
 	if (!match)
 		return dev_err_probe(dev, -EINVAL, "No compatible configuration found\n");
 	ctrl->cfg = match->data;
+	ctrl->fasttrack = READ_ONCE(fasttrack) && ctrl->cfg->mode_set;
 	ctrl->l3hw = !ctrl->cfg->mode_set || READ_ONCE(l3hw);
 	ctrl->synthesize = ctrl->cfg->use_l3_tables && READ_ONCE(synthesize);
 	spin_lock_init(&ctrl->lookup_lock);
@@ -8003,13 +8066,13 @@ int otto_l3_probe(struct device *dev, struct otto_dsa_priv *priv)
 	if (ctrl->cfg->use_l3_tables) {
 		err = otto_l3_add_catch_all(ctrl, ROUTE_TYPE_IP6UC);
 		if (err) {
-			if (!ctrl->l3hw)
+			if (ctrl->fasttrack || !ctrl->l3hw)
 				goto catch_all_failed;
 			dev_err(dev, "no row for the IPv6 catch-all, destinations without one will be dropped\n");
 		}
 		err = otto_l3_add_catch_all(ctrl, ROUTE_TYPE_IP4UC);
 		if (err) {
-			if (!ctrl->l3hw)
+			if (ctrl->fasttrack || !ctrl->l3hw)
 				goto catch_all_failed;
 			dev_err(dev, "no row for the IPv4 catch-all, destinations without one will be dropped\n");
 		}
