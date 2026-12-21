@@ -2839,6 +2839,32 @@ static int otto_pie_930x_verify_template(struct otto_dsa_priv *priv,
 	return otto_pie_find_free_slot(priv, block);
 }
 
+/* A debug snapshot: a register that cannot be read shows as zero */
+void otto_pie_930x_tc_status(struct otto_dsa_priv *priv, struct otto_pie_tc_status *status)
+{
+	u32 phase = 0, lookup = 0;
+
+	guard(mutex)(&priv->pie_mutex);
+	status->flow_reserved = priv->flow_pie_reserved;
+	regmap_read(priv->map, RTL930X_PIE_BLK_PHASE_CTRL, &phase);
+	regmap_read(priv->map, RTL930X_PIE_BLK_LOOKUP_CTRL, &lookup);
+	for (int block = 0; block < ARRAY_SIZE(status->blocks); block++) {
+		struct otto_pie_tc_block *b = &status->blocks[block];
+		u32 templates = 0;
+
+		regmap_read(priv->map, RTL930X_PIE_BLK_TMPLTE_CTRL(block), &templates);
+
+		b->phase = !!(phase & BIT(block));
+		b->lookup = !!(lookup & BIT(block));
+		b->templates[0] = templates & 0xf;
+		b->templates[1] = (templates >> 4) & 0xf;
+		b->reserved = status->flow_reserved && (RTL930X_PIE_FLOW_BLOCKS & BIT(block));
+		b->used = 0;
+		for (int id = block * PIE_BLOCK_SIZE; id < (block + 1) * PIE_BLOCK_SIZE; id++)
+			b->used += test_bit(id, priv->pie_use_bm);
+	}
+}
+
 /* AND1 joins an even head with the following odd row in the same block.
  * Keep actions and accounting on the head, and the companion action-free.
  * The software rule retains the full match for TC statistics and debugfs.
