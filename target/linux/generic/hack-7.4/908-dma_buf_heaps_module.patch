@@ -58,6 +58,14 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
  #include <linux/minmax.h>
  #include <linux/nospec.h>
  #include <linux/syscalls.h>
+@@ -338,3 +339,7 @@ static int dma_heap_init(void)
+ 	return 0;
+ }
+ subsys_initcall(dma_heap_init);
++
++MODULE_DESCRIPTION("DMA-BUF userland memory heaps");
++MODULE_LICENSE("GPL");
++MODULE_IMPORT_NS("DMA_BUF");
 --- a/drivers/dma-buf/heaps/Kconfig
 +++ b/drivers/dma-buf/heaps/Kconfig
 @@ -15,7 +15,7 @@ config DMABUF_HEAPS_SYSTEM_CC_SHARED
