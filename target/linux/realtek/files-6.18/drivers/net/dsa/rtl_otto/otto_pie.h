@@ -27,6 +27,7 @@
 
 struct pie_rule;
 struct otto_dsa_priv;
+struct seq_file;
 
 struct otto_pie_cfg {
 	int n_blocks;
@@ -77,6 +78,8 @@ void otto_pie_930x_flow_release(struct otto_dsa_priv *priv);
 void otto_pie_930x_tc_status(struct otto_dsa_priv *priv, struct otto_pie_tc_status *status);
 int otto_pie_930x_flow_init(struct otto_dsa_priv *priv);
 int otto_pie_930x_flow_cleanup(struct otto_dsa_priv *priv);
+int otto_pie_930x_flow_dump(struct otto_dsa_priv *priv, struct seq_file *s,
+			  const struct pie_rule *pr);
 int otto_pie_930x_flow_rule_add(struct otto_dsa_priv *priv, struct pie_rule *pr);
 void otto_pie_930x_flow_rule_rm(struct otto_dsa_priv *priv, struct pie_rule *pr);
 
