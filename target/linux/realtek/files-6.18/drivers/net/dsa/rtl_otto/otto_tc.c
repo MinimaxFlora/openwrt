@@ -540,8 +540,8 @@ static int otto_tc_status_show(struct seq_file *s, void *unused)
 	}
 	seq_printf(s, "enabled 1\nactive %u\nrules_total %u\nrules_used %u\nrules_available %u\n",
 		   snapshot->count, total, used, total - used);
-	seq_printf(s, "fasttrack_reserved %u\nfasttrack_conflicting_rows %u\n",
-		   pie->flow_reserved, conflicts);
+	seq_printf(s, "fasttrack_reserved %u\nfasttrack_hw_error %u\nfasttrack_conflicting_rows %u\n",
+		   pie->flow_reserved, pie->flow_failed, conflicts);
 	seq_puts(s, "block first last phase lookup template0 template1 owner used available tc_rules\n");
 	for (int block = 0; block < ARRAY_SIZE(pie->blocks); block++) {
 		struct otto_pie_tc_block *b = &pie->blocks[block];
