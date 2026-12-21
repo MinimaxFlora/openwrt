@@ -437,7 +437,7 @@ Signed-off-by: Balázs Triszka <info@balika011.hu>
  #endif /* REALTEK_H */
 --- a/drivers/net/phy/realtek/realtek_main.c
 +++ b/drivers/net/phy/realtek/realtek_main.c
-@@ -280,6 +280,9 @@
+@@ -281,6 +281,9 @@
  #define RTL_8261C_CG				0x001cc898
  #define RTL_8261CE_CG				0x001cc899
  #define RTL_8261D_VM				0x001cc89a
@@ -447,7 +447,7 @@ Signed-off-by: Balázs Triszka <info@balika011.hu>
  
  #define RTL8261C_CE_MODEL		0x00
  #define RTL8261D_MODEL			0x81
-@@ -364,6 +367,26 @@ struct rtl8261x_fw_entry {
+@@ -365,6 +368,26 @@ struct rtl8261x_fw_entry {
  /* RTL8211E and RTL8211F support up to three LEDs */
  #define RTL8211x_LED_COUNT			3
  
@@ -474,8 +474,8 @@ Signed-off-by: Balázs Triszka <info@balika011.hu>
  MODULE_DESCRIPTION("Realtek PHY driver");
  MODULE_AUTHOR("Johnson Leung");
  MODULE_LICENSE("GPL");
-@@ -3338,6 +3361,125 @@ static int rtl8251b_c45_match_phy_device
- 	return rtlgen_is_c45_match(phydev, RTL_8251B, true);
+@@ -3356,6 +3379,125 @@ static int rtl8251b_c45_probe(struct phy
+ 	return 0;
  }
  
 +static int rtl8251l_match_phy_device(struct phy_device *phydev,
@@ -600,7 +600,7 @@ Signed-off-by: Balázs Triszka <info@balika011.hu>
  static int rtlgen_resume(struct phy_device *phydev)
  {
  	int ret = genphy_resume(phydev);
-@@ -3588,6 +3730,485 @@ static int rtl8365mb_read_status(struct
+@@ -3606,6 +3748,485 @@ static int rtl8365mb_read_status(struct
  	return genphy_read_status(phydev);
  }
  
@@ -1086,7 +1086,7 @@ Signed-off-by: Balázs Triszka <info@balika011.hu>
  static struct phy_driver realtek_drvs[] = {
  	{
  		PHY_ID_MATCH_EXACT(0x00008201),
-@@ -3949,6 +4570,108 @@ static struct phy_driver realtek_drvs[]
+@@ -3976,6 +4597,108 @@ static struct phy_driver realtek_drvs[]
  		.led_hw_control_get	= rtl8261x_led_hw_control_get,
  		.led_hw_control_set	= rtl8261x_led_hw_control_set,
  		.led_polarity_set	= rtl8261x_led_polarity_set,

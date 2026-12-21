@@ -25,8 +25,8 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
 
 --- a/drivers/dma-buf/Kconfig
 +++ b/drivers/dma-buf/Kconfig
-@@ -68,7 +68,7 @@ config DMABUF_SELFTESTS
- 	depends on DMA_SHARED_BUFFER
+@@ -59,7 +59,7 @@ config DMABUF_KUNIT_TEST
+ 	   Enable kunit tests for DMA-BUF
  
  menuconfig DMABUF_HEAPS
 -	bool "DMA-BUF Userland Memory Heaps"
@@ -39,7 +39,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
 @@ -3,9 +3,8 @@ obj-$(CONFIG_DMA_SHARED_BUFFER) := dma-s
  
  dma-buf-objs-y := dma-buf.o dma-fence.o dma-fence-array.o dma-fence-chain.o \
- 	 dma-fence-unwrap.o dma-resv.o
+ 	 dma-fence-unwrap.o dma-resv.o dma-buf-mapping.o dma-buf-io.o
 -dma-buf-objs-$(CONFIG_DMABUF_HEAPS)	+= dma-heap.o
 -dma-buf-objs-$(CONFIG_DMABUF_HEAPS_SYSTEM)	+= heaps/system_heap.o
 -dma-buf-objs-$(CONFIG_DMABUF_HEAPS_CMA)	+= heaps/cma_heap.o
@@ -55,23 +55,15 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
  #include <linux/export.h>
  #include <linux/list.h>
 +#include <linux/module.h>
+ #include <linux/minmax.h>
  #include <linux/nospec.h>
  #include <linux/syscalls.h>
- #include <linux/uaccess.h>
-@@ -331,3 +332,7 @@ static int dma_heap_init(void)
- 	return 0;
- }
- subsys_initcall(dma_heap_init);
-+
-+MODULE_DESCRIPTION("DMA-BUF userland memory heaps");
-+MODULE_LICENSE("GPL");
-+MODULE_IMPORT_NS("DMA_BUF");
 --- a/drivers/dma-buf/heaps/Kconfig
 +++ b/drivers/dma-buf/heaps/Kconfig
-@@ -7,7 +7,7 @@ config DMABUF_HEAPS_SYSTEM
+@@ -15,7 +15,7 @@ config DMABUF_HEAPS_SYSTEM_CC_SHARED
  
  config DMABUF_HEAPS_CMA
- 	bool "DMA-BUF CMA Heap"
+ 	tristate "DMA-BUF CMA Heap"
 -	depends on DMABUF_HEAPS && DMA_CMA
 +	depends on DMABUF_HEAPS=y && DMA_CMA
  	help

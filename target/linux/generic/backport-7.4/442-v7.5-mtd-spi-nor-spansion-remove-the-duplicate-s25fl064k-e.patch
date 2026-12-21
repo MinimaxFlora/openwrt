@@ -33,7 +33,7 @@ Signed-off-by: Michael Walle <mwalle@kernel.org>
 
 --- a/drivers/mtd/spi-nor/spansion.c
 +++ b/drivers/mtd/spi-nor/spansion.c
-@@ -1037,11 +1037,6 @@ static const struct flash_info spansion_
+@@ -1061,11 +1061,6 @@ static const struct flash_info spansion_
  		.name = "s25fl016k",
  		.size = SZ_2M,
  		.no_sfdp_flags = SECT_4K | SPI_NOR_DUAL_READ | SPI_NOR_QUAD_READ,

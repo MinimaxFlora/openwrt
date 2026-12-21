@@ -21,7 +21,7 @@ Signed-off-by: Guenter Roeck <linux@roeck-us.net>
 
 --- a/drivers/watchdog/orion_wdt.c
 +++ b/drivers/watchdog/orion_wdt.c
-@@ -82,16 +82,9 @@ struct orion_watchdog {
+@@ -83,16 +83,9 @@ struct orion_watchdog {
  static int orion_wdt_clock_init(struct platform_device *pdev,
  				struct orion_watchdog *dev)
  {
@@ -39,7 +39,7 @@ Signed-off-by: Guenter Roeck <linux@roeck-us.net>
  
  	dev->clk_rate = clk_get_rate(dev->clk);
  	return 0;
-@@ -100,16 +93,9 @@ static int orion_wdt_clock_init(struct p
+@@ -101,16 +94,9 @@ static int orion_wdt_clock_init(struct p
  static int armada370_wdt_clock_init(struct platform_device *pdev,
  				    struct orion_watchdog *dev)
  {
@@ -57,7 +57,7 @@ Signed-off-by: Guenter Roeck <linux@roeck-us.net>
  
  	/* Setup watchdog input clock */
  	atomic_io_modify(dev->reg + TIMER_CTRL,
-@@ -123,16 +109,11 @@ static int armada370_wdt_clock_init(stru
+@@ -124,16 +110,11 @@ static int armada370_wdt_clock_init(stru
  static int armada375_wdt_clock_init(struct platform_device *pdev,
  				    struct orion_watchdog *dev)
  {
@@ -78,7 +78,7 @@ Signed-off-by: Guenter Roeck <linux@roeck-us.net>
  		atomic_io_modify(dev->reg + TIMER_CTRL,
  				WDT_AXP_FIXED_ENABLE_BIT,
  				WDT_AXP_FIXED_ENABLE_BIT);
-@@ -142,16 +123,10 @@ static int armada375_wdt_clock_init(stru
+@@ -143,16 +124,10 @@ static int armada375_wdt_clock_init(stru
  	}
  
  	/* Mandatory fallback for proper devicetree backward compatibility */
@@ -96,7 +96,7 @@ Signed-off-by: Guenter Roeck <linux@roeck-us.net>
  	atomic_io_modify(dev->reg + TIMER_CTRL,
  			WDT_A370_RATIO_MASK(WDT_A370_RATIO_SHIFT),
  			WDT_A370_RATIO_MASK(WDT_A370_RATIO_SHIFT));
-@@ -163,17 +138,11 @@ static int armada375_wdt_clock_init(stru
+@@ -164,17 +139,11 @@ static int armada375_wdt_clock_init(stru
  static int armadaxp_wdt_clock_init(struct platform_device *pdev,
  				   struct orion_watchdog *dev)
  {

@@ -43,7 +43,7 @@ Signed-off-by: Jonas Köppeler <j.koeppeler@tu-berlin.de>
  		u64 new_rate = READ_ONCE(q->config->rate_bps);
  		struct net_device *dev = qdisc_dev(sch);
  		struct cake_sched_data *other_priv;
-@@ -3404,8 +3407,13 @@ static int __init cake_module_init(void)
+@@ -3406,8 +3409,13 @@ static int __init cake_module_init(void)
  		return ret;
  
  	ret = register_qdisc(&cake_mq_qdisc_ops);
@@ -58,7 +58,7 @@ Signed-off-by: Jonas Köppeler <j.koeppeler@tu-berlin.de>
  
  	return ret;
  }
-@@ -3414,6 +3422,7 @@ static void __exit cake_module_exit(void
+@@ -3416,6 +3424,7 @@ static void __exit cake_module_exit(void
  {
  	unregister_qdisc(&cake_qdisc_ops);
  	unregister_qdisc(&cake_mq_qdisc_ops);

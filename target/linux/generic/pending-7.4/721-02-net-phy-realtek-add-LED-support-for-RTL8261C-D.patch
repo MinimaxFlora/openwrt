@@ -63,7 +63,7 @@ Assisted-by: LLM
  
  #define RTL8224_MII_RTCT			0x11
  #define RTL8224_MII_RTCT_ENABLE			BIT(0)
-@@ -320,6 +323,7 @@
+@@ -321,6 +324,7 @@
  #define FW_SUB_MAGIC_8261D		0x32363144
  #define RTL8261X_POLL_TIMEOUT_MS	100
  #define RTL8261X_MAX_MMD_DEV		31
@@ -71,7 +71,7 @@ Assisted-by: LLM
  
  #define RTL8261C_CE_FW_NAME	"rtl_nic/rtl8261c.bin"
  #define RTL8261D_FW_NAME	"rtl_nic/rtl8261d.bin"
-@@ -379,6 +383,11 @@ struct rtl8261x_priv {
+@@ -380,6 +384,11 @@ struct rtl8261x_priv {
  	const char *fw_name;
  	u32 fw_sub_magic;
  	bool fw_loaded;
@@ -83,7 +83,7 @@ Assisted-by: LLM
  };
  
  struct rtl822x_priv {
-@@ -2592,6 +2601,215 @@ static int rtl822xb_led_brightness_set(s
+@@ -2593,6 +2602,215 @@ static int rtl822xb_led_brightness_set(s
  					  RTL822X_VND2_LED_POLAR(index));
  }
  
@@ -299,7 +299,7 @@ Assisted-by: LLM
  static int rtl822xb_led_hw_is_supported(struct phy_device *phydev, u8 index,
  					unsigned long rules)
  {
-@@ -3695,6 +3913,11 @@ static struct phy_driver realtek_drvs[]
+@@ -3722,6 +3940,11 @@ static struct phy_driver realtek_drvs[]
  		.soft_reset		= genphy_c45_pma_soft_reset,
  		.suspend		= genphy_c45_pma_suspend,
  		.resume			= genphy_c45_pma_resume,
@@ -311,7 +311,7 @@ Assisted-by: LLM
  	}, {
  		PHY_ID_MATCH_EXACT(RTL_8261CE_CG),
  		.name			= "Realtek RTL8261CE 10Gbps PHY",
-@@ -3721,6 +3944,11 @@ static struct phy_driver realtek_drvs[]
+@@ -3748,6 +3971,11 @@ static struct phy_driver realtek_drvs[]
  		.soft_reset		= genphy_c45_pma_soft_reset,
  		.suspend		= genphy_c45_pma_suspend,
  		.resume			= genphy_c45_pma_resume,

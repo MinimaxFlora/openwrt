@@ -47,7 +47,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	help
 --- a/drivers/dma-buf/Makefile
 +++ b/drivers/dma-buf/Makefile
-@@ -1,11 +1,14 @@
+@@ -1,10 +1,13 @@
  # SPDX-License-Identifier: GPL-2.0-only
 -obj-y := dma-buf.o dma-fence.o dma-fence-array.o dma-fence-chain.o \
 +obj-$(CONFIG_DMA_SHARED_BUFFER) := dma-shared-buffer.o
@@ -66,8 +66,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  obj-$(CONFIG_UDMABUF)		+= udmabuf.o
  
  dmabuf_kunit-y := \
- 	st-dma-fence.o \
-@@ -16,3 +19,5 @@ dmabuf_kunit-y := \
+@@ -14,3 +17,5 @@ dmabuf_kunit-y := \
  	st-dma-resv.o
  
  obj-$(CONFIG_DMABUF_KUNIT_TEST) += dmabuf_kunit.o
@@ -75,7 +74,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +dma-shared-buffer-objs :=  $(dma-buf-objs-y)
 --- a/drivers/dma-buf/dma-buf.c
 +++ b/drivers/dma-buf/dma-buf.c
-@@ -1739,4 +1739,5 @@ static void __exit dma_buf_deinit(void)
+@@ -1873,4 +1873,5 @@ static void __exit dma_buf_deinit(void)
  	dma_buf_uninit_debugfs();
  	kern_unmount(dma_buf_mnt);
  }
@@ -84,7 +83,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +MODULE_LICENSE("GPL");
 --- a/fs/d_path.c
 +++ b/fs/d_path.c
-@@ -314,6 +314,7 @@ char *dynamic_dname(char *buffer, int bu
+@@ -316,6 +316,7 @@ char *dynamic_dname(char *buffer, int bu
  	start = buffer + (buflen - sz);
  	return memmove(start, buffer, sz);
  }
@@ -94,7 +93,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/kernel/sched/core.c
 +++ b/kernel/sched/core.c
-@@ -4432,6 +4432,7 @@ int wake_up_state(struct task_struct *p,
+@@ -4650,6 +4650,7 @@ int wake_up_state(struct task_struct *p,
  {
  	return try_to_wake_up(p, state, 0);
  }
@@ -104,10 +103,10 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * Perform scheduler related setup for a newly forked process p.
 --- a/net/Kconfig
 +++ b/net/Kconfig
-@@ -75,7 +75,7 @@ config SKB_EXTENSIONS
+@@ -74,7 +74,7 @@ config SKB_EXTENSIONS
+ 
  config NET_DEVMEM
  	def_bool y
- 	select GENERIC_ALLOCATOR
 -	depends on DMA_SHARED_BUFFER
 +	depends on DMA_SHARED_BUFFER=y
  	depends on PAGE_POOL
