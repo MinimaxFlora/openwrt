@@ -103,7 +103,8 @@ define KernelPackage/fs-smbfs-common
   KCONFIG:=\
 	CONFIG_SMBFS
   FILES:= \
-	$(LINUX_DIR)/fs/smb/common/cifs_md4.ko
+	$(LINUX_DIR)/fs/smb/common/cifs_md4.ko \
+	$(LINUX_DIR)/fs/smb/common/smb_compress.ko@ge7.3
 endef
 
 define KernelPackage/fs-smbfs-common/description
@@ -463,6 +464,7 @@ define KernelPackage/fs-nfs-common
 	CONFIG_SUNRPC \
 	CONFIG_GRACE_PERIOD \
 	CONFIG_NFS_V4=y \
+	CONFIG_NFS_V4_0=y@ge7.3 \
 	CONFIG_NFS_V4_1=y \
 	CONFIG_NFS_V4_1_IMPLEMENTATION_ID_DOMAIN="kernel.org" \
 	CONFIG_NFS_V4_1_MIGRATION=n \
@@ -522,7 +524,9 @@ define KernelPackage/fs-nfs-v4
   TITLE:=NFS4 filesystem client support
   DEPENDS:=+kmod-fs-nfs
   KCONFIG:= \
-	CONFIG_NFS_V4=y
+	CONFIG_NFS_V4=y \
+	CONFIG_PNFS_BLOCK_LAYOUT=n@ge7.4 \
+	CONFIG_PNFS_SCSI_LAYOUT=n@ge7.4
   FILES:= \
 	$(LINUX_DIR)/fs/nfs/nfsv4.ko \
 	$(LINUX_DIR)/fs/nfs/flexfilelayout/nfs_layout_flexfiles.ko \
@@ -545,6 +549,7 @@ define KernelPackage/fs-nfsd
 	CONFIG_NFSD \
 	CONFIG_NFSD_V4=y \
 	CONFIG_NFSD_V4_SECURITY_LABEL=n \
+	CONFIG_NFSD_V4_POSIX_ACLS=n@ge7.3 \
 	CONFIG_NFSD_BLOCKLAYOUT=n \
 	CONFIG_NFSD_SCSILAYOUT=n \
 	CONFIG_NFSD_FLEXFILELAYOUT=n \
