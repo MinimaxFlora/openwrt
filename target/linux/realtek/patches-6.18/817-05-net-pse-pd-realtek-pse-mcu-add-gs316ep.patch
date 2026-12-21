@@ -1,0 +1,113 @@
+From b3792eca95048f7f557152b99545154a7bf5572a Mon Sep 17 00:00:00 2001
+From: Hiroya YAMAUCHI <hiroya@hotmail.co.jp>
+Date: Fri, 18 Dec 2026 10:00:06 +0900
+Subject: [PATCH] net: pse-pd: realtek-pse-mcu: identify BCM59011 behind an
+ ambiguous Gen1 MCU
+
+The two managers on the GS316EP are marked BCM59011A0KMLG. Its MCU
+reports 0xe1ff, which does not uniquely identify the silicon. Use the
+board and the verified Gen1 response to select the 30 W variant and
+exclude the unwired channel. Keep the existing 0xe011 limit at 15.4 W.
+
+---
+ drivers/net/pse-pd/realtek-pse-mcu-core.c | 54 ++++++++++++++++++++++++++------
+ 1 file changed, 47 insertions(+), 7 deletions(-)
+
+--- a/drivers/net/pse-pd/realtek-pse-mcu-core.c
++++ b/drivers/net/pse-pd/realtek-pse-mcu-core.c
+@@ -52,6 +52,7 @@
+ #define RTPSE_MCU_DEVICE_ID_BCM59011		0xe011
+ #define RTPSE_MCU_DEVICE_ID_BCM59111		0xe111
+ #define RTPSE_MCU_DEVICE_ID_BCM59121		0xe121
++#define RTPSE_MCU_DEVICE_ID_GEN1_UNSPEC	0xe1ff
+ 
+ #define RTPSE_MCU_PORT_STS_DISABLED		0x00
+ #define RTPSE_MCU_PORT_STS_SEARCHING		0x01
+@@ -110,6 +111,7 @@ struct rtpse_mcu_opcode {
+ /* Parsed MCU response structures (decoded from rtpse_mcu_msg replies) */
+ 
+ struct rtpse_mcu_info {
++	const struct rtpse_mcu_board *board;
+ 	u8 max_ports;
+ 	bool system_enable;
+ 	u16 device_id;
+@@ -188,13 +190,16 @@ static const struct rtpse_mcu_chip_info
+ 	.pw_set_lsb_mW = 400,
+ };
+ 
+-static const struct rtpse_mcu_chip_info bcm59011_info = {
+-	.max_mW_per_port = 15400,
+-	.name = "BCM59011",
+-	.pw_read_lsb_mW = 200,
+-	.pw_set_cmd = RTPSE_MCU_CMD_PORT_SET_POWER_LIMIT,
+-	.pw_set_lsb_mW = 200,
+-};
++#define BCM59011_INFO(_max_mw) {					\
++	.max_mW_per_port = (_max_mw),					\
++	.name = "BCM59011",						\
++	.pw_read_lsb_mW = 200,						\
++	.pw_set_cmd = RTPSE_MCU_CMD_PORT_SET_POWER_LIMIT,		\
++	.pw_set_lsb_mW = 200,						\
++}
++
++static const struct rtpse_mcu_chip_info bcm59011_info = BCM59011_INFO(15400);
++static const struct rtpse_mcu_chip_info bcm59011_30w_info = BCM59011_INFO(30000);
+ 
+ static const struct rtpse_mcu_chip_info bcm59111_info = {
+ 	.max_mW_per_port = 30000,
+@@ -217,6 +222,32 @@ static const struct rtpse_mcu_chip_info
+ 	.pw_set_lsb_mW = 200,
+ };
+ 
++/* Some Gen1 MCUs report 0xe1ff instead of identifying the manager.
++ * Only a verified board can disambiguate this response.
++ */
++struct rtpse_mcu_board {
++	const struct rtpse_mcu_chip_info *chip;
++	u8 wired_ports;
++};
++
++static const struct rtpse_mcu_board gs316ep_board = {
++	.chip = &bcm59011_30w_info,
++	.wired_ports = 15, /* Port 16 is SFP. */
++};
++
++static const struct rtpse_mcu_board *
++rtpse_mcu_identify_board(struct rtpse_mcu_ctrl *pse, const struct rtpse_mcu_info *info)
++{
++	if (pse->dialect == rtpse_mcu_gen1_data.dialect &&
++	    info->device_id == RTPSE_MCU_DEVICE_ID_GEN1_UNSPEC &&
++	    info->mcu_type == 0x06 && info->max_ports == 16 &&
++	    device_property_match_string(pse->dev, "compatible",
++					 "netgear,gs316ep-pse") >= 0)
++		return &gs316ep_board;
++
++	return NULL;
++}
++
+ /* Helpers and basic functions */
+ 
+ static struct rtpse_mcu_ctrl *to_rtpse_mcu_ctrl(struct pse_controller_dev *pcdev)
+@@ -895,6 +926,7 @@ static int rtpse_mcu_discover(struct rtp
+ 	if (ret)
+ 		return dev_err_probe(pse->dev, ret, "failed to read MCU info\n");
+ 
++	info->board = rtpse_mcu_identify_board(pse, info);
+ 	switch (info->device_id) {
+ 	case RTPSE_MCU_DEVICE_ID_RTL8238B:
+ 	case RTPSE_MCU_DEVICE_ID_RTL8238C:
+@@ -915,6 +947,14 @@ static int rtpse_mcu_discover(struct rtp
+ 	case RTPSE_MCU_DEVICE_ID_BCM59121:
+ 		pse->chip = &bcm59121_info;
+ 		break;
++	case RTPSE_MCU_DEVICE_ID_GEN1_UNSPEC:
++		if (!info->board)
++			return dev_err_probe(pse->dev, -ENODEV,
++					     "unidentified PSE manager for 0xe1ff\n");
++
++		pse->chip = info->board->chip;
++		info->max_ports = info->board->wired_ports;
++		break;
+ 	default:
+ 		return dev_err_probe(pse->dev, -EINVAL, "unknown PSE id 0x%x\n",
+ 				     info->device_id);
