@@ -11,7 +11,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  endif
  
  CC_NO_CLANG := $(shell $(CC) -dM -E -x c /dev/null | grep -Fq "__clang__"; echo $$?)
-+HOSTCC_NO_CLANG := $(shell $(HOSTCC) -dM -E -x c /dev/null | grep -Fq "__clang__"; echo $$?)
++HOSTCC_NO_CLANG := $(shell if command -v $(firstword $(HOSTCC)) >/dev/null 2>&1; then $(HOSTCC) -dM -E -x c /dev/null; fi | grep -Fq "__clang__"; echo $$?)
  
  # Some tools require bpftool
  SYSTEM_BPFTOOL	?= bpftool
