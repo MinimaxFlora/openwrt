@@ -3,7 +3,7 @@
 define KernelPackage/drm-exynos
   SUBMENU:=$(VIDEO_MENU)
   TITLE:=Samsung Exynos DRM support
-  DEPENDS:=@TARGET_exynos +kmod-drm-kms-helper
+  DEPENDS:=@TARGET_exynos +kmod-drm-kms-helper +kmod-drm-display-helper
   KCONFIG:=CONFIG_DRM_EXYNOS \
 	CONFIG_DRM_EXYNOS_MIXER=y \
 	CONFIG_DRM_EXYNOS_HDMI=y \
