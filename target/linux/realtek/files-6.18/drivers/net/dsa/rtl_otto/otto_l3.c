@@ -206,7 +206,7 @@ module_param_cb(synthesize, &l3_param_ops, &synthesize, 0644);
 MODULE_PARM_DESC(l3hw, "RTL930x: enable ordinary L3 hardware routing (default on)");
 MODULE_PARM_DESC(synthesize, "RTL930x: synthesize IPv4/IPv6 host routes for resolved on-link neighbours (requires l3hw, default off)");
 
-static bool otto_l3_fasttrack(struct otto_dsa_priv *priv)
+bool otto_l3_fasttrack(struct otto_dsa_priv *priv)
 {
 	return priv->l3_ctrl && READ_ONCE(priv->l3_ctrl->fasttrack);
 }

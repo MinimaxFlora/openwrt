@@ -288,6 +288,7 @@ void otto_l3_fast_aged(struct otto_dsa_priv *priv);
 void otto_l3_port_changed(struct otto_dsa_priv *priv, int port);
 void otto_l3_bridge_changed(struct otto_dsa_priv *priv);
 void otto_l3_isolation_changed(struct otto_dsa_priv *priv);
+bool otto_l3_fasttrack(struct otto_dsa_priv *priv);
 int otto_l3_runtime_register(struct otto_dsa_priv *priv);
 void otto_l3_runtime_unregister(struct otto_dsa_priv *priv);
 /* Get requires RTNL. Put needs no RTNL; remove the PIE rule before calling it. */
