@@ -2503,6 +2503,37 @@ endef
 
 $(eval $(call KernelPackage,amazon-ena))
 
+define KernelPackage/ngbe
+  SUBMENU:=$(NETWORK_DEVICES_MENU)
+  TITLE:=Wangxun(R) GbE PCI Express adapters support
+  DEPENDS:=@PCI_SUPPORT +kmod-libwx +kmod-mdio-devres
+  KCONFIG:=CONFIG_NGBE
+  FILES:=$(LINUX_DIR)/drivers/net/ethernet/wangxun/ngbe/ngbe.ko
+  AUTOLOAD:=$(call AutoProbe,ngbe)
+endef
+
+define KernelPackage/ngbe/description
+ Kernel modules for Wangxun(R) GbE PCI Ethernet chipsets
+endef
+
+$(eval $(call KernelPackage,ngbe))
+
+
+define KernelPackage/txgbe
+  SUBMENU:=$(NETWORK_DEVICES_MENU)
+  TITLE:=Wangxun(R) 10/25/40GbE PCI Express adapters support
+  DEPENDS:=@PCI_SUPPORT +kmod-libwx +kmod-pcs-xpcs +kmod-regmap-core
+  KCONFIG:=CONFIG_TXGBE
+  FILES:=$(LINUX_DIR)/drivers/net/ethernet/wangxun/txgbe/txgbe.ko
+  AUTOLOAD:=$(call AutoProbe,txgbe)
+endef
+
+define KernelPackage/txgbe/description
+ Kernel modules for Wangxun(R) 10/25/40GbE PCI Ethernet chipsets
+endef
+
+$(eval $(call KernelPackage,txgbe))
+
 define KernelPackage/enc28j60
   SUBMENU:=$(NETWORK_DEVICES_MENU)
   TITLE:=Microchip ENC28J60 SPI Ethernet driver

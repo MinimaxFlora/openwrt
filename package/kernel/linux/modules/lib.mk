@@ -385,3 +385,19 @@ define KernelPackage/lib-parman
 endef
 
 $(eval $(call KernelPackage,lib-parman))
+
+
+define KernelPackage/libwx
+  SUBMENU:=$(NETWORK_DEVICES_MENU)
+  TITLE:=Wangxun(R) Ethernet driver common library
+  DEPENDS:=@PCI_SUPPORT +kmod-phylink +kmod-ptp
+  KCONFIG:=CONFIG_LIBWX
+  FILES:=$(LINUX_DIR)/drivers/net/ethernet/wangxun/libwx/libwx.ko
+  AUTOLOAD:=$(call AutoProbe,libwx)
+endef
+
+define KernelPackage/libwx/description
+ Common library for Wangxun(R) Ethernet drivers
+endef
+
+$(eval $(call KernelPackage,libwx))
