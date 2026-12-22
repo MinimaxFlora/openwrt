@@ -992,12 +992,12 @@ $(eval $(call KernelPackage,dsa-rtl8365mb))
 define KernelPackage/dsa-ks8995
   SUBMENU:=$(NETWORK_DEVICES_MENU)
   TITLE:=Micrel/Kendin KS8995 Ethernet DSA Switch
-  DEPENDS:=+kmod-dsa +kmod-dsa-notag
-  FILES:= $(LINUX_DIR)/drivers/net/dsa/ks8995.ko
+  DEPENDS:=+kmod-dsa +kmod-dsa-notag +LINUX_7_4:kmod-dsa-ksz9477-spi
+  FILES:= $(LINUX_DIR)/drivers/net/dsa/ks8995.ko@lt7.4
   KCONFIG:= CONFIG_NET_DSA_KS8995 \
 	CONFIG_SPI=y \
 	CONFIG_SPI_MASTER=y
-  AUTOLOAD:=$(call AutoLoad,42,ks8995)
+  AUTOLOAD:=$(call AutoLoad,42,ks8995@lt7.4)
 endef
 
 define KernelPackage/dsa-ks8995/description
