@@ -59,6 +59,7 @@ MAKE_FLAGS = \
 	feature-libelf-zstd=0 \
 	NO_LIBCAP=1 \
 	NO_JEVENTS=1 \
+	NO_RUST=1 \
 	NO_SHELLCHECK=1 \
 	BUILD_BPF_SKEL= \
 	CROSS_COMPILE="$(TARGET_CROSS)" \
