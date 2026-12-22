@@ -1,0 +1,32 @@
+From: MinimaxFlora <MinimaxFlora@users.noreply.github.com>
+Subject: [PATCH] r8152: fix build with linux-7.4
+
+Linux 7.4 declares hex2bin() only in linux/hex.h and
+usb_register_device_driver() no longer takes an owner argument.
+
+Signed-off-by: MinimaxFlora <MinimaxFlora@users.noreply.github.com>
+---
+--- a/r8152.c
++++ b/r8152.c
+@@ -20,6 +20,9 @@
+ #include <linux/phy.h>
+ #include <linux/usb.h>
+ #include <linux/of.h>
++#if __has_include(<linux/hex.h>)
++#include <linux/hex.h>
++#endif
+ #include <linux/crc32.h>
+ #include <linux/if_vlan.h>
+ #include <linux/uaccess.h>
+@@ -32706,7 +32709,11 @@
+ {
+ 	int ret;
+ 
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 4, 0)
++	ret = usb_register_device_driver(&rtl8152_cfgselector_driver);
++#else
+ 	ret = usb_register_device_driver(&rtl8152_cfgselector_driver, THIS_MODULE);
++#endif
+ 	if (ret)
+ 		return ret;
+ 	return usb_register(&rtl8152_driver);
