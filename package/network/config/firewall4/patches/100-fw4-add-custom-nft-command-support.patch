@@ -1,0 +1,40 @@
+From 408672d7e641bc72763aa137e835180b428e91c8 Mon Sep 17 00:00:00 2001
+From: sbwml <admin@cooluc.com>
+Date: Thu, 14 Mar 2024 12:10:03 +0800
+Subject: [PATCH] fw4: add custom nft command support
+
+From: sbwml <admin@cooluc.com>\nSigned-off-by: sbwml <admin@cooluc.com>\n\nInner patch of sbwml openwrt/patch/firewall4/100-openwrt-firewall4-add-custom-nft-command-support.patch, applied cleanly to firewall4 2026.11.08; the outer patch's Makefile conffiles entry for /etc/firewall4.user is added in the package Makefile instead.
+
+Signed-off-by: MinimaxFlora <MinimaxFlora@users.noreply.github.com>
+---
+ root/etc/firewall4.user | 3 +++
+ root/sbin/fw4           | 3 ++-
+ 2 files changed, 5 insertions(+), 1 deletion(-)
+ create mode 100644 root/etc/firewall4.user
+
+diff --git a/root/etc/firewall4.user b/root/etc/firewall4.user
+new file mode 100644
+index 0000000..93bf2f9
+--- /dev/null
++++ b/root/etc/firewall4.user
+@@ -0,0 +1,3 @@
++# This file is interpreted as shell script.
++# Put your custom nft rules here, they will
++# be executed with each firewall (re-)start.
+diff --git a/root/sbin/fw4 b/root/sbin/fw4
+index d9ac8a1..7d9e552 100755
+--- a/root/sbin/fw4
++++ b/root/sbin/fw4
+@@ -33,7 +33,8 @@ start() {
+ 		esac
+ 
+ 		ACTION=start \
+-			utpl -S $MAIN | nft $VERBOSE -f $STDIN
++			utpl -S $MAIN | nft $VERBOSE -f $STDIN \
++			; /bin/sh /etc/firewall4.user
+ 
+ 		ACTION=includes \
+ 			utpl -S $MAIN
+-- 
+2.43.0
+

@@ -1,0 +1,32 @@
+From cc77f47d88ca063a4d1a7211f3b461b643211b8e Mon Sep 17 00:00:00 2001
+From: MinimaxFlora <MinimaxFlora@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 04:24:52 +0000
+Subject: [PATCH] fw4: only offload through devices of networks that are up
+
+sbwml's 001-fix-fw4-flow-offload replaced the physdev entry with the l3 device of up networks, because a flowtable referencing a not-yet-existing device (e.g. pppoe before dial-up) fails to load. Current firewall4 already collects both the physdev and the l3 device (related_physdevs/related_l3devs), so keep both and only add the up check sbwml's patch carried. Source: sbwml openwrt/patch/firewall4/firewall4_patches/001.
+
+Signed-off-by: MinimaxFlora <MinimaxFlora@users.noreply.github.com>
+---
+ root/usr/share/ucode/fw4.uc | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/root/usr/share/ucode/fw4.uc b/root/usr/share/ucode/fw4.uc
+index c1ab2f5..dbaa43f 100644
+--- a/root/usr/share/ucode/fw4.uc
++++ b/root/usr/share/ucode/fw4.uc
+@@ -2265,10 +2265,10 @@ return {
+ 					});
+ 				}
+ 
+-				if (net.physdev && !e.invert)
++				if (net.up && net.physdev && !e.invert)
+ 					push(related_physdevs, net.physdev);
+ 
+-				if (net.device && net.device != net.physdev && !e.invert)
++				if (net.up && net.device && net.device != net.physdev && !e.invert)
+ 					push(related_l3devs, net.device);
+ 
+ 				push(related_subnets, ...(net.ipaddrs || []));
+-- 
+2.43.0
+

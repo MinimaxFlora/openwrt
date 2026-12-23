@@ -25,7 +25,10 @@ x86/64 is adapted and verified:
 - Additions on top of the plain kernel port: BBRv3 as
   `kmod-tcp-bbr3`, Wangxun `kmod-ngbe`/`kmod-txgbe` (+ `libwx`),
   `kmod-mt7927-firmware`, Realtek vendor `kmod-usb-net-rtl8152-vendor`
-  (r8152 2.21.4), `perf` with `NO_RUST=1` (see
+  (r8152 2.21.4), BCM fullcone NAT (`hack-7.4/982`+`983`, with
+  nftables/libnftnl/firewall4 support — see
+  [adaptation-guide.md](adaptation-guide.md)), `perf` with
+  `NO_RUST=1` (see
   [adaptation-guide.md](adaptation-guide.md)), and the ZeroWrt
   defaults (LAN `10.0.0.1`, hostname `ZeroWrt`, China NTP servers,
   ZeroWrt banner, `VERSION_DIST`/`VERSION_MANUFACTURER` = `ZeroWrt`).

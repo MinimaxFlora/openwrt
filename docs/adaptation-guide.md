@@ -131,6 +131,28 @@ at all) and the license of every component. Cases in this tree:
   driver source following the in-tree `r8125` package pattern,
   `CONFLICTS` with the kernel driver, plus a small 7.4 compatibility
   patch (`linux/hex.h`, `usb_register_device_driver` owner removal).
+- **Fullcone NAT** (BCM/brcmfullcone + fullcone expression): ported
+  from sbwml's 6.18/25.12 set, adapted per component — kernel
+  `hack-7.4/982` (BCM helper in `nf_nat_masquerade.c`; 7.4 changed
+  `struct nf_conntrack_helper`, so it is initialised with
+  `nf_ct_helper_init()` and never registered/unregistered) and
+  `hack-7.4/983` (`nft_masq` addr registers), plus
+  `package/{libs/libnftnl,network/utils/nftables,network/config/firewall4}/patches/`
+  (libnftnl needs `PKG_FIXUP:=autoreconf` for `src/Makefile.am`;
+  nftables 1.1.7 scanner keywords take a `<*>` prefix; firewall4
+  2026.11.08 already collects physdev+l3dev for flow offload, so
+  `001` only adds the network-up check). Enable with
+  `defaults.fullcone=1`, `defaults.brcmfullcone=1` (BCM, IPv4 only,
+  in-kernel) or `0` (Chion82 `fullcone` expression, which needs the
+  out-of-tree `kmod-nft-fullcone` package — not in this tree; fw4
+  probes at runtime and disables fullcone if the expression is
+  unavailable), and `zone.fullcone4/fullcone6=1`. LuCI's
+  `L.hasSystemFeature('fullcone')` needs a `fullcone` entry in
+  luci-base's rpcd `getFeatures` probing
+  `/usr/share/firewall4/fullcone.supported` (shipped by firewall4).
+  There is no `zone.nat6` backend here: sbwml's IPv6 NAT option is
+  backed by its external `packages_new_nat6` package, not by
+  firewall4; use fw4's native `zone.masq6` for IPv6 masquerade.
 - **perf**: 7.4 perf hardcodes the `x86_64-unknown-linux-gnu` Rust
   target and auto-enables Rust when the build host has rustc, which
   links glibc Rust std into a musl binary and fails. The package sets
