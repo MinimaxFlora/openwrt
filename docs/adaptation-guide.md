@@ -111,8 +111,11 @@ at all) and the license of every component. Cases in this tree:
 
 - **BBRv3** (`kmod-tcp-bbr3`): the 20 Google patches for 6.18 do not
   apply to 7.4 (`net/ipv4/tcp_rate.c` no longer exists). The port
-  refreshed an existing 7.3 BBRv3 patch to 7.4 as a single
-  `target/linux/generic/backport-7.4/010-bbr3-linux-7.4.patch`,
+  refreshed an existing 7.3 BBRv3 patch to 7.4 as a six-patch
+  series `target/linux/generic/backport-7.4/010-bbr3-000{1..6}-*.patch`
+  (rate-sample/TLP infrastructure, in-flight handling, ECN_LOW,
+  then the tcp_bbr.c core in three parts, mirroring the sbwml
+  20-patch split for 6.18),
   dropping parts 7.4 already merged upstream, and renamed the
   `tcp-bbr` package to `tcp-bbr3` in `netsupport.mk` (same KCONFIG,
   files, and sysctl, so `net.ipv4.tcp_congestion_control = bbr`).
