@@ -1,5 +1,10 @@
 # Security Policy
 
+ZeroWrt is a fork of OpenWrt; the `kernel-7.4` branch is the supported
+ZeroWrt branch. Report ZeroWrt-specific issues in this repository;
+upstream OpenWrt issues should also be reported upstream as described
+below.
+
 OpenWrt security maintenance relies on volunteers. You can help by submitting
 pull requests to fix vulnerabilities or backport security fixes.
 
