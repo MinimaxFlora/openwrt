@@ -23,8 +23,6 @@ Signed-off-by: MinimaxFlora <MinimaxFlora@users.noreply.github.com>
  4 files changed, 96 insertions(+), 3 deletions(-)
  create mode 100644 root/usr/share/firewall4/templates/zone-fullcone.uc
 
-diff --git a/root/etc/config/firewall b/root/etc/config/firewall
-index bd2124f..f6a0303 100644
 --- a/root/etc/config/firewall
 +++ b/root/etc/config/firewall
 @@ -3,6 +3,7 @@ config defaults
@@ -44,8 +42,6 @@ index bd2124f..f6a0303 100644
  
  config forwarding
  	option src		lan
-diff --git a/root/usr/share/firewall4/templates/ruleset.uc b/root/usr/share/firewall4/templates/ruleset.uc
-index f5be6be..131633f 100644
 --- a/root/usr/share/firewall4/templates/ruleset.uc
 +++ b/root/usr/share/firewall4/templates/ruleset.uc
 @@ -333,6 +333,12 @@ table inet fw4 {
@@ -90,9 +86,6 @@ index f5be6be..131633f 100644
  {%   fw4.includes('chain-append', `srcnat_${zone.name}`) %}
  	}
  
-diff --git a/root/usr/share/firewall4/templates/zone-fullcone.uc b/root/usr/share/firewall4/templates/zone-fullcone.uc
-new file mode 100644
-index 0000000..77d9806
 --- /dev/null
 +++ b/root/usr/share/firewall4/templates/zone-fullcone.uc
 @@ -0,0 +1,4 @@
@@ -100,8 +93,6 @@ index 0000000..77d9806
 +		meta nfproto {{ fw4.nfproto(family) }} fullcone comment "!fw4: Handle {{
 +		zone.name
 +}} {{ fw4.nfproto(family, true) }} fullcone NAT {{ direction }} traffic"
-diff --git a/root/usr/share/ucode/fw4.uc b/root/usr/share/ucode/fw4.uc
-index dbaa43f..af1e19b 100644
 --- a/root/usr/share/ucode/fw4.uc
 +++ b/root/usr/share/ucode/fw4.uc
 @@ -1,3 +1,5 @@
@@ -110,7 +101,7 @@ index dbaa43f..af1e19b 100644
  const fs = require("fs");
  const uci = require("uci");
  const ubus = require("ubus");
-@@ -542,6 +544,25 @@ function nft_try_hw_offload(devices) {
+@@ -641,6 +643,25 @@ function nft_try_hw_offload(devices) {
  	return (rc == 0);
  }
  
@@ -136,7 +127,7 @@ index dbaa43f..af1e19b 100644
  
  return {
  	read_kernel_version: function() {
-@@ -944,6 +965,18 @@ return {
+@@ -1199,6 +1220,18 @@ return {
  			warn(`[!] ${msg}\n`);
  	},
  
@@ -155,7 +146,7 @@ index dbaa43f..af1e19b 100644
  	get: function(sid, opt) {
  		return this.cursor.get("firewall", sid, opt);
  	},
-@@ -1127,6 +1160,21 @@ return {
+@@ -1382,6 +1415,21 @@ return {
  		}
  	},
  
@@ -177,7 +168,7 @@ index dbaa43f..af1e19b 100644
  	parse_policy: function(val) {
  		return this.parse_enum(val, [
  			"accept",
-@@ -1632,6 +1680,7 @@ return {
+@@ -1887,6 +1935,7 @@ return {
  			"dnat",
  			"snat",
  			"masquerade",
@@ -185,7 +176,7 @@ index dbaa43f..af1e19b 100644
  			"npt",
  			"accept",
  			"reject",
-@@ -2122,6 +2171,7 @@ return {
+@@ -2377,6 +2426,7 @@ return {
  		}
  
  		let defs = this.parse_options(data, {
@@ -193,7 +184,7 @@ index dbaa43f..af1e19b 100644
  			input: [ "policy", "drop" ],
  			output: [ "policy", "drop" ],
  			forward: [ "policy", "drop" ],
-@@ -2156,6 +2206,11 @@ return {
+@@ -2411,6 +2461,11 @@ return {
  
  		delete defs.syn_flood;
  
@@ -205,7 +196,7 @@ index dbaa43f..af1e19b 100644
  		this.state.defaults = defs;
  	},
  
-@@ -2184,6 +2239,8 @@ return {
+@@ -2439,6 +2494,8 @@ return {
  			masq_dest: [ "network", null, PARSE_LIST ],
  
  			masq6: [ "bool" ],
@@ -214,7 +205,7 @@ index dbaa43f..af1e19b 100644
  
  			extra: [ "string", null, UNSUPPORTED ],
  			extra_src: [ "string", null, UNSUPPORTED ],
-@@ -2232,6 +2289,18 @@ return {
+@@ -2487,6 +2544,18 @@ return {
  			}
  		}
  
@@ -233,7 +224,7 @@ index dbaa43f..af1e19b 100644
  		if (zone.mtu_fix && this.kernel < 0x040a0000) {
  			this.warn_section(data, "option 'mtu_fix' requires kernel 4.10 or later");
  			return;
-@@ -2406,10 +2475,15 @@ return {
+@@ -2661,10 +2730,15 @@ return {
  		zone.related_physdevs = related_physdevs;
  		zone.related_l3devs = related_l3devs;
  
@@ -250,6 +241,3 @@ index dbaa43f..af1e19b 100644
  			zone.dflags.helper = false;
  
  			for (let helper in (length(zone.helper) ? zone.helper : this.state.helpers)) {
--- 
-2.43.0
-

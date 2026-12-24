@@ -20,8 +20,6 @@ L.hasSystemFeature('fullcone') to show the switch.
  create mode 100644 root/usr/share/firewall4/fullcone.supported
  create mode 100644 root/usr/share/firewall4/templates/zone-brcmfullcone.uc
 
-diff --git a/root/etc/config/firewall b/root/etc/config/firewall
-index f6a0303..211bbda 100644
 --- a/root/etc/config/firewall
 +++ b/root/etc/config/firewall
 @@ -4,6 +4,9 @@ config defaults
@@ -34,16 +32,11 @@ index f6a0303..211bbda 100644
  
  config zone
  	option name		lan
-diff --git a/root/usr/share/firewall4/fullcone.supported b/root/usr/share/firewall4/fullcone.supported
-new file mode 100644
-index 0000000..c4b3d61
 --- /dev/null
 +++ b/root/usr/share/firewall4/fullcone.supported
 @@ -0,0 +1,2 @@
 +fullcone
 +brcmfullcone
-diff --git a/root/usr/share/firewall4/templates/ruleset.uc b/root/usr/share/firewall4/templates/ruleset.uc
-index 131633f..6966ccf 100644
 --- a/root/usr/share/firewall4/templates/ruleset.uc
 +++ b/root/usr/share/firewall4/templates/ruleset.uc
 @@ -333,11 +333,13 @@ table inet fw4 {
@@ -85,9 +78,6 @@ index 131633f..6966ccf 100644
  {%   endif %}
  {%   fw4.includes('chain-append', `srcnat_${zone.name}`) %}
  	}
-diff --git a/root/usr/share/firewall4/templates/zone-brcmfullcone.uc b/root/usr/share/firewall4/templates/zone-brcmfullcone.uc
-new file mode 100644
-index 0000000..a62c3ea
 --- /dev/null
 +++ b/root/usr/share/firewall4/templates/zone-brcmfullcone.uc
 @@ -0,0 +1,4 @@
@@ -95,11 +85,9 @@ index 0000000..a62c3ea
 +		meta nfproto ipv4 masquerade brcmfullcone comment "!fw4: Handle {{
 +		zone.name
 +}} IPv4 BCM fullcone NAT {{ direction }} traffic, IPv4 ONLY"
-diff --git a/root/usr/share/ucode/fw4.uc b/root/usr/share/ucode/fw4.uc
-index af1e19b..4b24755 100644
 --- a/root/usr/share/ucode/fw4.uc
 +++ b/root/usr/share/ucode/fw4.uc
-@@ -563,6 +563,20 @@ function nft_try_fullcone() {
+@@ -662,6 +662,20 @@ function nft_try_fullcone() {
  	return ok;
  }
  
@@ -120,7 +108,7 @@ index af1e19b..4b24755 100644
  
  return {
  	read_kernel_version: function() {
-@@ -2171,6 +2185,7 @@ return {
+@@ -2426,6 +2440,7 @@ return {
  		}
  
  		let defs = this.parse_options(data, {
@@ -128,7 +116,7 @@ index af1e19b..4b24755 100644
  			fullcone: [ "bool", "0" ],
  			input: [ "policy", "drop" ],
  			output: [ "policy", "drop" ],
-@@ -2206,9 +2221,20 @@ return {
+@@ -2461,9 +2476,20 @@ return {
  
  		delete defs.syn_flood;
  
@@ -152,7 +140,7 @@ index af1e19b..4b24755 100644
  		}
  
  		this.state.defaults = defs;
-@@ -2294,6 +2320,10 @@ return {
+@@ -2549,6 +2575,10 @@ return {
  			zone.fullcone4 = false;
  			zone.fullcone6 = false;
  		}
@@ -163,7 +151,7 @@ index af1e19b..4b24755 100644
  		if (zone.fullcone4) {
  			this.myinfo_section(data, "IPv4 fullcone enabled for zone '" + zone.name + "'");
  		}
-@@ -2483,6 +2513,9 @@ return {
+@@ -2738,6 +2768,9 @@ return {
  		if (zone.masq || zone.masq6)
  			zone.dflags.snat = true;
  
@@ -173,6 +161,3 @@ index af1e19b..4b24755 100644
  		if ((zone.auto_helper && !(zone.masq || zone.masq6 || zone.fullcone4 || zone.fullcone6)) || length(zone.helper)) {
  			zone.dflags.helper = false;
  
--- 
-2.43.0
-

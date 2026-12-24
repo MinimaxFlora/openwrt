@@ -10,11 +10,9 @@ Signed-off-by: MinimaxFlora <MinimaxFlora@users.noreply.github.com>
  root/usr/share/ucode/fw4.uc | 4 ++--
  1 file changed, 2 insertions(+), 2 deletions(-)
 
-diff --git a/root/usr/share/ucode/fw4.uc b/root/usr/share/ucode/fw4.uc
-index c1ab2f5..dbaa43f 100644
 --- a/root/usr/share/ucode/fw4.uc
 +++ b/root/usr/share/ucode/fw4.uc
-@@ -2265,10 +2265,10 @@ return {
+@@ -2520,10 +2520,10 @@ return {
  					});
  				}
  
@@ -27,6 +25,3 @@ index c1ab2f5..dbaa43f 100644
  					push(related_l3devs, net.device);
  
  				push(related_subnets, ...(net.ipaddrs || []));
--- 
-2.43.0
-

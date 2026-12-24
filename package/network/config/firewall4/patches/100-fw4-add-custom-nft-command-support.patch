@@ -12,29 +12,20 @@ Signed-off-by: MinimaxFlora <MinimaxFlora@users.noreply.github.com>
  2 files changed, 5 insertions(+), 1 deletion(-)
  create mode 100644 root/etc/firewall4.user
 
-diff --git a/root/etc/firewall4.user b/root/etc/firewall4.user
-new file mode 100644
-index 0000000..93bf2f9
 --- /dev/null
 +++ b/root/etc/firewall4.user
 @@ -0,0 +1,3 @@
 +# This file is interpreted as shell script.
 +# Put your custom nft rules here, they will
 +# be executed with each firewall (re-)start.
-diff --git a/root/sbin/fw4 b/root/sbin/fw4
-index d9ac8a1..7d9e552 100755
 --- a/root/sbin/fw4
 +++ b/root/sbin/fw4
-@@ -33,7 +33,8 @@ start() {
- 		esac
+@@ -58,6 +58,8 @@ start() {
+ 			utpl -S $MAIN | nft $VERBOSE -f $STDIN &&
+ 			snapshot >$LOADED
  
- 		ACTION=start \
--			utpl -S $MAIN | nft $VERBOSE -f $STDIN
-+			utpl -S $MAIN | nft $VERBOSE -f $STDIN \
-+			; /bin/sh /etc/firewall4.user
- 
++		/bin/sh /etc/firewall4.user
++
  		ACTION=includes \
  			utpl -S $MAIN
--- 
-2.43.0
-
+ 	} 1000>$LOCK
